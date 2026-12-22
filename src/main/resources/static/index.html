@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="AthleteOS — luxury sports performance, training, analytics, tournament, and leaderboard platform.">
+  <title>AthleteOS | Train. Track. Compete.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-auth-mode="login">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div id="auth-view">
+    <header class="public-header">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>ATHLETE<span>OS</span></span>
+      </a>
+      <span class="header-meta" id="hero-sports-count">PERFORMANCE SYSTEM / 01</span>
+    </header>
+
+    <div class="auth-shell">
+      <div class="reveal">
+        <p class="eyebrow">Built for the work</p>
+        <h1 class="hero-title">Greatness<br>is a <em>discipline.</em></h1>
+        <p class="hero-lead">
+          One unified command platform for athletes, coaches, and administrators.
+          Schedule precision training, decode performance trends, manage tournaments, and climb the leaderboards.
+        </p>
+        <div class="hero-pillars stagger">
+          <div class="pillar">
+            <strong>Training Management</strong>
+            <span>Structured sessions, intensity tracking, and coach assignments.</span>
+          </div>
+          <div class="pillar">
+            <strong>Performance Analytics</strong>
+            <span>Interactive trend charts, weekly load bars, and metric deltas.</span>
+          </div>
+          <div class="pillar">
+            <strong>Tournament Engine</strong>
+            <span>Capacity-locked registrations, approvals, and official results.</span>
+          </div>
+          <div class="pillar">
+            <strong>Global Leaderboards</strong>
+            <span>Standings, top metric performers, and training consistency.</span>
+          </div>
+        </div>
+      </div>
+
+      <section class="auth-card reveal" aria-label="Authentication">
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button id="tab-login" class="auth-tab" role="tab" type="button" aria-selected="true" aria-controls="login-panel">Sign In</button>
+          <button id="tab-register" class="auth-tab" role="tab" type="button" aria-selected="false" aria-controls="register-panel">Register</button>
+        </div>
+
+        <div id="login-panel" role="tabpanel" aria-labelledby="tab-login">
+          <h2>Enter your arena</h2>
+          <p class="auth-sub">Sign in with your Athlete, Coach, or Admin account.</p>
+          <form id="login-form">
+            <label>Email address
+              <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@athleteos.com">
+            </label>
+            <label>Password
+              <input name="password" type="password" required maxlength="64" autocomplete="current-password" placeholder="••••••••••••">
+            </label>
+            <button type="submit" class="btn btn-primary btn-block">Sign in securely</button>
+          </form>
+        </div>
+
+        <div id="register-panel" role="tabpanel" aria-labelledby="tab-register" hidden>
+          <h2>Create athlete account</h2>
+          <p class="auth-sub">New registrations are provisioned with the Athlete role. Coach and Admin accounts are managed by administrators.</p>
+          <form id="register-form">
+            <label>Full name
+              <input name="fullName" required minlength="2" maxlength="120" autocomplete="name" placeholder="Jordan Patel">
+            </label>
+            <label>Email address
+              <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="jordan@athleteos.com">
+            </label>
+            <label>Password
+              <input name="password" type="password" required minlength="12" maxlength="64" autocomplete="new-password" placeholder="Minimum 12 characters">
+            </label>
+            <p class="field-hint">Use 12–64 characters. Stored using adaptive bcrypt hashing.</p>
+            <label>Primary sport
+              <select name="sportId" id="register-sports" required></select>
+            </label>
+            <button type="submit" class="btn btn-primary btn-block">Create account</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <footer class="public-footer">
+      <span>ATHLETEOS © <span id="year"></span> · Train with purpose.</span>
+      <span>Session-protected · CSRF-enforced · Role-authorized</span>
+    </footer>
+  </div>
+
+  <div id="workspace-view" class="workspace" hidden>
+    <div class="mobile-bar">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>ATHLETE<span>OS</span></span>
+      </a>
+      <button id="menu-toggle" type="button" class="btn btn-secondary btn-sm" aria-label="Toggle navigation menu" aria-expanded="false">Menu</button>
+    </div>
+
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Workspace navigation">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>ATHLETE<span>OS</span></span>
+      </a>
+
+      <div class="sidebar-profile">
+        <div id="profile-name" class="sidebar-profile-name">Athlete</div>
+        <div id="profile-meta" class="sidebar-profile-meta">ATHLETE</div>
+      </div>
+
+      <nav id="nav-list" class="nav-list" aria-label="Dashboard sections"></nav>
+
+      <div id="role-switcher" class="role-switcher" hidden>
+        <label for="role-select">Workspace view</label>
+        <select id="role-select"></select>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="logout-btn" type="button" class="btn btn-secondary btn-block">Sign out</button>
+      </div>
+    </aside>
+
+    <main id="main-content" class="main-content" tabindex="-1"></main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/js/api.js" defer></script>
+  <script src="/js/views-shared.js" defer></script>
+  <script src="/js/views-athlete.js" defer></script>
+  <script src="/js/views-coach.js" defer></script>
+  <script src="/js/views-admin.js" defer></script>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>

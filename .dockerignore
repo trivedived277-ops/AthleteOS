@@ -1,0 +1,15 @@
+.git
+.gitignore
+.mvn/wrapper/maven-wrapper.jar
+target/
+*.log
+*.zip
+*.ps1
+*.txt
+*.bak
+.env
+.env.*
+!.env.example
+README*.md
+HELP.md
+/athleteos/
