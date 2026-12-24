@@ -34,7 +34,7 @@ window.AOSViews.athlete = (() => {
       chartContainer.replaceChildren(
         el('div', { class: 'metric-chip-grid' },
           el('div', { class: 'metric-chip' }, el('small', { text: 'Latest' }), el('strong', { text: `${fmtNumber(series.latest)} ${series.unit}` })),
-          el('div', { class: 'metric-chip' }, el('small', { text: 'Best (Max)' }), el('strong', { text: `${fmtNumber(series.max)} ${series.unit}` })),
+          el('div', { class: 'metric-chip' }, el('small', { text: series.lowerIsBetter ? 'Best (Min)' : 'Best (Max)' }), el('strong', { text: `${fmtNumber(series.lowerIsBetter ? series.min : series.max)} ${series.unit}` })),
           el('div', { class: 'metric-chip' }, el('small', { text: 'Average' }), el('strong', { text: `${fmtNumber(series.average)} ${series.unit}` })),
           el('div', { class: 'metric-chip' }, el('small', { text: 'Recent Δ' }), el('strong', { text: deltaText }))
         ),

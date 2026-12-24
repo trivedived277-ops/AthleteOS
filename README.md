@@ -122,3 +122,42 @@ See [.env.example](.env.example) for all supported local and cloud environment v
 - [.gitignore](.gitignore) — Excludes logs, archives, local debug outputs, and `.env*` from Git
 - [.env.example](.env.example) — Safe environment variable reference template
 - [WALKTHROUGH.md](WALKTHROUGH.md) — Short internship presentation script
+
+## Multi-sport DEMO dataset (opt-in only)
+
+The importer now covers the 12 sports already in V1, without adding or changing any migration.
+It **never targets an existing athlete**: the former `DEMO_SEED_TARGET_EMAIL` is ignored.
+Existing Karate records and accounts are untouched, including legacy demo records.
+
+For each sport in a disposable staging database, the importer creates one fictional coach,
+three fictional athletes, three coach assignments, 24 training sessions (18 completed,
+6 scheduled), 54 metric readings (three series per athlete), one completed and one
+upcoming event, six registrations and three completed results. Across 12 sports:
+12 coaches, 36 athletes, 288 sessions, 648 readings, 24 events, 72 registrations,
+36 results. Leaderboards are computed from the existing records, not separately stored.
+
+All accounts use a reserved `@demo.athleteos.invalid` namespace, a randomly generated
+hashed secret and disabled login. Display names, profile bios, session titles,
+metric notes, tournament names and result remarks identify fictional data as DEMO;
+assignments and registrations inherit the labels from their linked records.
+No real names, credentials or production data are required.
+
+The seed flag remains **false** by default. Only enable `DEMO_SEED_ENABLED=true`
+on a deliberately isolated staging database; leave it false in production.
+The importer runs transactionally, locks existing sport rows, uses stable keys and
+does not refresh or overwrite existing fixture dates/values. A collision with an
+unexpected account/profile/tournament rolls back the import rather than reusing it.
+Dates are relative to the first seed, not shifted on subsequent starts.
+
+Timed races, reaction time, agility, pace, bowling economy and unforced errors rank
+lowest-first; strength, jump distance, points, accuracy and other known
+higher-is-better metrics rank highest-first. Unknown free-form metrics retain the
+higher-is-better default; ranks are grouped by sport and unit to avoid comparing
+incompatible measurements. Tournament positions come from the stored official
+ranking positions. Dashboard charts identify best minimum or maximum accordingly.
+
+Run `mvn test` with Java 25. The multi-sport integration test uses a dedicated
+in-memory H2 database (MySQL compatibility mode, no production credentials).
+The existing MySQL context test runs only when DB_URL is supplied; use a disposable
+MySQL database for that check, never production. No production deployment or seed
+activation is part of the multi-sport change.

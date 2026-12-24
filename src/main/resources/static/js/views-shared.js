@@ -87,7 +87,7 @@ window.AOSViews.shared = (() => {
           el('section', { class: 'panel reveal' },
             el('div', { class: 'panel-head' },
               el('h2', { text: 'Top Performers' }),
-              el('span', { class: 'panel-note', text: data.topPerformers[0] ? data.topPerformers[0].metricName : 'Select a metric' })
+              el('span', { class: 'panel-note', text: data.topPerformers[0] ? `${data.topPerformers[0].metricName} · ${data.topPerformers[0].lowerIsBetter ? 'Lower' : 'Higher'} is better · rank per sport/unit` : 'Select a metric' })
             ),
             data.topPerformers.length
               ? buildTable(['Rank', 'Athlete', 'Sport', 'Best Reading', 'Recorded'],

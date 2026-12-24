@@ -49,7 +49,8 @@ public final class PerformanceDtos {
         BigDecimal max,
         BigDecimal average,
         BigDecimal delta,
-        List<MetricPoint> points
+        List<MetricPoint> points,
+        boolean lowerIsBetter
     ) {}
 
     public record WeeklyTrainingBucket(

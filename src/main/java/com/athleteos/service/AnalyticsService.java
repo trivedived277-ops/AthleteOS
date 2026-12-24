@@ -130,7 +130,8 @@ public class AnalyticsService {
                 max.stripTrailingZeros(),
                 avg,
                 delta,
-                points
+                points,
+                MetricRanking.lowerIsBetter(last.getMetricName())
             ));
         }
 
