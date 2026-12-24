@@ -9,5 +9,13 @@
     "healthcheckTimeout": 120,
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 3
+  },
+  "environments": {
+    "production": {
+      "deploy": {
+        "startCommand": "/bin/sh -c \"exec java $JAVA_OPTS -Dserver.port=$PORT -Dathleteos.demo-seed.enabled=true -jar /app/app.jar\"",
+        "healthcheckPath": "/actuator/health/readiness"
+      }
+    }
   }
 }
