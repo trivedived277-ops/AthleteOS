@@ -108,7 +108,7 @@ public class AthleteService {
         List<PerformanceResponse> recordDtos = toPerformanceResponses(recordEntities, user.getFullName(), sportName);
 
         List<TournamentResponse> tournamentDtos = tournamentService.toResponses(
-            tournaments.findAllByOrderByStartDateDesc(), a.getId());
+            tournaments.findBySportIdOrderByStartDateDesc(a.getSportId()), a.getId());
 
         List<Registration> myRegs = registrations.findByAthleteIdOrderByRegisteredAtDesc(a.getId());
         List<RegistrationResponse> regDtos = tournamentService.toRegistrationResponses(myRegs);

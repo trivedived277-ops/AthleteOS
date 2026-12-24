@@ -29,7 +29,8 @@ public final class LeaderboardDtos {
         String metricName,
         BigDecimal bestValue,
         String unit,
-        LocalDateTime recordedAt
+        LocalDateTime recordedAt,
+        boolean lowerIsBetter
     ) {}
 
     public record ConsistencyEntry(

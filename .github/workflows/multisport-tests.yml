@@ -1,0 +1,49 @@
+name: AthleteOS tests
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEMO_SEED_ENABLED: 'false'
+      FLYWAY_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress verify
+      - name: Run MySQL integration tests with a disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          root_secret="$(openssl rand -hex 24)"
+          test_secret="$(openssl rand -hex 24)"
+          echo "::add-mask::$root_secret"
+          echo "::add-mask::$test_secret"
+          docker run -d --rm --name athleteos-ci-mysql -p 127.0.0.1:3307:3306 \
+            -e MYSQL_ROOT_PASSWORD="$root_secret" -e MYSQL_DATABASE=athleteos_ci \
+            -e MYSQL_USER=athleteos_ci -e MYSQL_PASSWORD="$test_secret" mysql:8.4
+          trap 'docker rm -f athleteos-ci-mysql >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..60}; do
+            if docker exec -e MYSQL_PWD="$test_secret" athleteos-ci-mysql mysql \
+              --protocol=TCP -h 127.0.0.1 -u athleteos_ci -D athleteos_ci -e 'SELECT 1' >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "${ready:-0}" = 1
+          export ATHLETEOS_TEST_MYSQL_URL='jdbc:mysql://127.0.0.1:3307/athleteos_ci?sslMode=DISABLED&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+          export ATHLETEOS_TEST_MYSQL_PASSWORD="$test_secret"
+          export DB_URL="$ATHLETEOS_TEST_MYSQL_URL" DB_USERNAME=athleteos_ci DB_PASSWORD="$test_secret" FLYWAY_ENABLED=true
+          mvn --batch-mode --no-transfer-progress -Dtest=DemoDataSeederMySqlTest,AthleteOsApplicationTests test

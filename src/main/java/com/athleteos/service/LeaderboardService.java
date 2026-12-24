@@ -24,13 +24,11 @@ import com.athleteos.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -93,7 +91,8 @@ public class LeaderboardService {
             if (sportId != null && !sportId.equals(t.getSportId())) continue;
             if (tournamentId != null && !tournamentId.equals(t.getId())) continue;
             Athlete a = athleteMap.get(reg.getAthleteId());
-            String aName = a == null ? "Unknown" : userNames.getOrDefault(a.getUserId(), "Unknown");
+            if (a == null || !t.getSportId().equals(a.getSportId())) continue;
+            String aName = userNames.getOrDefault(a.getUserId(), "Unknown");
             rawStandings.add(new StandingEntry(
                 0,
                 t.getId(),
@@ -108,17 +107,19 @@ public class LeaderboardService {
             ));
         }
 
-        rawStandings.sort(Comparator
-            .comparing((StandingEntry s) -> s.rankingPosition() == null ? Integer.MAX_VALUE : s.rankingPosition())
-            .thenComparing(s -> s.score() == null ? BigDecimal.valueOf(-999999999) : s.score(),
-                Comparator.reverseOrder())
+        // Scores from separate events (and units) are not comparable. Official
+        // ranking_position is authoritative within each tournament.
+        rawStandings.sort(Comparator.comparing(StandingEntry::tournamentName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(StandingEntry::tournamentId)
+            .thenComparing(s -> s.rankingPosition() == null ? Integer.MAX_VALUE : s.rankingPosition())
             .thenComparing(StandingEntry::athleteName, String.CASE_INSENSITIVE_ORDER));
 
         List<StandingEntry> standings = new ArrayList<>(rawStandings.size());
-        for (int i = 0; i < rawStandings.size(); i++) {
-            StandingEntry s = rawStandings.get(i);
+        Map<Long, Integer> eventRanks = new HashMap<>();
+        for (StandingEntry s : rawStandings) {
+            int rank = eventRanks.merge(s.tournamentId(), 1, Integer::sum);
             standings.add(new StandingEntry(
-                i + 1, s.tournamentId(), s.tournamentName(), s.sportName(),
+                rank, s.tournamentId(), s.tournamentName(), s.sportName(),
                 s.athleteId(), s.athleteName(), s.score(), s.rankingPosition(), s.remarks(), s.recordedAt()
             ));
         }
@@ -128,47 +129,50 @@ public class LeaderboardService {
             ? performance.findAllByOrderByRecordedAtDesc()
             : performance.findBySportIdOrderByRecordedAtDesc(sportId);
 
+        // Ignore records whose stored sport disagrees with their athlete.
+        allRecords = allRecords.stream().filter(r -> {
+            Athlete a = athleteMap.get(r.getAthleteId());
+            return a != null && r.getSportId().equals(a.getSportId())
+                && (sportId == null || sportId.equals(r.getSportId()));
+        }).toList();
         Set<String> availableMetrics = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        for (PerformanceRecord r : allRecords) {
-            availableMetrics.add(r.getMetricName().strip());
-        }
+        for (PerformanceRecord r : allRecords) availableMetrics.add(r.getMetricName().strip());
 
         String selectedMetric = (metricName != null && !metricName.isBlank())
             ? metricName.strip()
             : availableMetrics.stream().findFirst().orElse(null);
 
-        Map<Long, PerformanceRecord> bestByAthlete = new LinkedHashMap<>();
+        // Never compare different units (or different sports), even if the metric labels match.
+        record Group(Long sport, String unit) {}
+        Map<Group, Map<Long, PerformanceRecord>> groups = new LinkedHashMap<>();
         if (selectedMetric != null) {
             for (PerformanceRecord r : allRecords) {
-                if (!r.getMetricName().strip().equalsIgnoreCase(selectedMetric)) {
-                    continue;
-                }
-                PerformanceRecord existing = bestByAthlete.get(r.getAthleteId());
-                if (existing == null || r.getMetricValue().compareTo(existing.getMetricValue()) > 0) {
-                    bestByAthlete.put(r.getAthleteId(), r);
-                }
+                if (!r.getMetricName().strip().equalsIgnoreCase(selectedMetric)) continue;
+                Group key = new Group(r.getSportId(), MetricRanking.normalize(r.getUnit()));
+                Map<Long, PerformanceRecord> best = groups.computeIfAbsent(key, ignored -> new HashMap<>());
+                best.merge(r.getAthleteId(), r, (a, b) ->
+                    MetricRanking.compare(selectedMetric, a.getMetricValue(), b.getMetricValue()) <= 0 ? a : b);
             }
         }
-
-        List<PerformanceRecord> sortedBest = new ArrayList<>(bestByAthlete.values());
-        sortedBest.sort(Comparator.comparing(PerformanceRecord::getMetricValue).reversed());
-
-        List<TopPerformerEntry> topPerformers = new ArrayList<>(sortedBest.size());
-        for (int i = 0; i < sortedBest.size(); i++) {
-            PerformanceRecord r = sortedBest.get(i);
-            Athlete a = athleteMap.get(r.getAthleteId());
-            String aName = a == null ? "Unknown" : userNames.getOrDefault(a.getUserId(), "Unknown");
-            topPerformers.add(new TopPerformerEntry(
-                i + 1,
-                r.getAthleteId(),
-                aName,
-                r.getSportId(),
-                sportNames.getOrDefault(r.getSportId(), "Unknown"),
-                r.getMetricName(),
-                r.getMetricValue().stripTrailingZeros(),
-                r.getUnit(),
-                r.getRecordedAt()
-            ));
+        List<TopPerformerEntry> topPerformers = new ArrayList<>();
+        List<Group> orderedGroups = groups.keySet().stream()
+            .sorted(Comparator.comparing(Group::sport).thenComparing(Group::unit)).toList();
+        for (Group group : orderedGroups) {
+            List<PerformanceRecord> sorted = new ArrayList<>(groups.get(group).values());
+            sorted.sort((a, b) -> {
+                int compare = MetricRanking.compare(selectedMetric, a.getMetricValue(), b.getMetricValue());
+                return compare != 0 ? compare : a.getAthleteId().compareTo(b.getAthleteId());
+            });
+            for (int i = 0; i < sorted.size(); i++) {
+                PerformanceRecord r = sorted.get(i);
+                Athlete a = athleteMap.get(r.getAthleteId());
+                topPerformers.add(new TopPerformerEntry(
+                    i + 1, r.getAthleteId(), userNames.getOrDefault(a.getUserId(), "Unknown"),
+                    r.getSportId(), sportNames.getOrDefault(r.getSportId(), "Unknown"),
+                    r.getMetricName(), r.getMetricValue().stripTrailingZeros(), r.getUnit(),
+                    r.getRecordedAt(), MetricRanking.lowerIsBetter(selectedMetric)
+                ));
+            }
         }
 
         // 3. Training consistency leaderboard
@@ -205,7 +209,7 @@ public class LeaderboardService {
 
         rawConsistency.sort(Comparator
             .comparingInt(ConsistencyEntry::completedMinutes).reversed()
-            .thenComparingInt(ConsistencyEntry::completedSessions).reversed()
+            .thenComparing(Comparator.comparingInt(ConsistencyEntry::completedSessions).reversed())
             .thenComparing(ConsistencyEntry::athleteName, String.CASE_INSENSITIVE_ORDER));
 
         List<ConsistencyEntry> consistency = new ArrayList<>(rawConsistency.size());
