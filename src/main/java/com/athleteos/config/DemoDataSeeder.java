@@ -10,6 +10,7 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
@@ -65,7 +66,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void run(ApplicationArguments args) {
         Role athleteRole = roles.findByName(RoleName.ROLE_ATHLETE).orElseThrow();
         Role coachRole = roles.findByName(RoleName.ROLE_COACH).orElseThrow();
@@ -154,12 +155,14 @@ public class DemoDataSeeder implements ApplicationRunner {
         List<TrainingSession> existing = training.findByAthleteIdOrderBySessionDateDesc(athlete.getId());
         for (int i = 0; i < spec.drills().size(); i++) {
             String title = TAG + " " + spec.drills().get(i) + " #" + (i + 1);
-            if (existing.stream().anyMatch(t -> title.equals(t.getTitle()))) continue;
+            String marker = VERSION + " " + spec.slug() + ":training:" + (i + 1);
+            if (existing.stream().anyMatch(t -> title.equals(t.getTitle())
+                    || (t.getDescription() != null && t.getDescription().startsWith(marker + " ")))) continue;
             TrainingSession session = new TrainingSession();
             session.setAthleteId(athlete.getId());
             session.setCoachId(coach.getId());
             session.setTitle(title);
-            session.setDescription(VERSION + " " + spec.sport() + " training: " + spec.drills().get(i));
+            session.setDescription(marker + " " + spec.sport() + " training: " + spec.drills().get(i));
             session.setSessionDate(today.plusDays(i < 6 ? -49 + i * 8L : 3 + (i - 6) * 4L).atTime(17, 30));
             session.setDurationMinutes(45 + (2 - index) * 10 + (i % 3) * 5);
             session.setIntensity(i % 3 == 0 ? Intensity.LOW : i % 3 == 1 ? Intensity.MEDIUM : Intensity.HIGH);

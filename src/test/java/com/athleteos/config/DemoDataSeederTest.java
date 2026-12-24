@@ -77,10 +77,14 @@ class DemoDataSeederTest {
     void repeatedImportPreservesRealKarateAndPopulatesEverySportWithIsolatedDashboards() throws Exception {
         assertTrue(context.getBeansOfType(DemoDataSeeder.class).isEmpty(), "Default disabled");
         for (var name : RoleName.values()) {
-            Role r = new Role(); r.setName(name); roles.save(r);
+            if (roles.findByName(name).isEmpty()) {
+                Role r = new Role(); r.setName(name); roles.save(r);
+            }
         }
         for (var spec : DemoSportCatalog.SPORTS) {
-            Sport s = new Sport(); s.setName(spec.sport()); sports.save(s);
+            if (sports.findByNameIgnoreCase(spec.sport()).isEmpty()) {
+                Sport s = new Sport(); s.setName(spec.sport()); sports.save(s);
+            }
         }
         Role athleteRole = roles.findByName(RoleName.ROLE_ATHLETE).orElseThrow();
         Sport karate = sports.findByNameIgnoreCase("Karate").orElseThrow();

@@ -161,3 +161,9 @@ in-memory H2 database (MySQL compatibility mode, no production credentials).
 The existing MySQL context test runs only when DB_URL is supplied; use a disposable
 MySQL database for that check, never production. No production deployment or seed
 activation is part of the multi-sport change.
+
+The PR verification workflow also launches a disposable MySQL 8.4 instance on
+the CI runner with generated, masked passwords and the original Flyway V1
+migration. It exercises the same fixture/REST assertions against MySQL and
+the original context test, then removes the temporary container. No production
+connection details are used.
